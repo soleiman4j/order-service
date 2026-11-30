@@ -1,3 +1,12 @@
 spring:
   application:
     name: order-service
+
+  datasource:
+    url: ${DB_URL}
+    username: ${APP_USER_NAME}
+    password: ${APP_USER_PASSWORD}
+    hikari:
+      pool-name: OrderServicePool
+      maximum-pool-size: 5
+      minimum-idle: 2
