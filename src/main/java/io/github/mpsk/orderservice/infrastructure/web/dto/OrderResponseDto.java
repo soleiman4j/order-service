@@ -1,0 +1,18 @@
+package io.github.mpsk.orderservice.infrastructure.web.dto;
+
+import io.github.mpsk.orderservice.domain.Order;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record OrderResponseDto(Long id, Long customerId, OrderStatusDto status, BigDecimal totalAmount, Instant createdAt,
+                               Instant lastModifiedAt) {
+    public static OrderResponseDto from(Order order) {
+        return new OrderResponseDto(order.getId(),
+                order.getCustomerId(),
+                OrderStatusDto.valueOf(order.getStatus().name()),
+                order.getTotalAmount(),
+                order.getCreatedAt(),
+                order.getLastModifiedAt());
+    }
+}
