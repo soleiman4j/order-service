@@ -5,6 +5,7 @@ import io.github.mpsk.orderservice.exception.OrderDomainException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 public class Order {
     private Long id;
@@ -23,16 +24,51 @@ public class Order {
         validateTotalAmount(totalAmount);
         this.totalAmount = totalAmount;
         this.status = OrderStatus.PENDING;
-        Instant now = Instant.now(clock);
+        Instant now = normalizeTimestamp(Instant.now(clock));
         this.createdAt = now;
         this.lastModifiedAt = now;
     }
 
+
+    public static Order reconstitute(Long id, Long customerId, OrderStatus status, BigDecimal totalAmount, Instant createdAt, Instant lastModifiedAt) {
+        return new Order(id, customerId, status, totalAmount, createdAt, lastModifiedAt);
+    }
+
+    private Order(Long id, Long customerId, OrderStatus status, BigDecimal totalAmount, Instant createdAt, Instant lastModifiedAt) {
+        validateId(id);
+        validateCustomerId(customerId);
+        if (status == null) {
+            throw new OrderDomainException("Target status must not be null");
+        }
+        validateTotalAmount(totalAmount);
+        if (createdAt == null || lastModifiedAt == null) {
+            throw new OrderDomainException("Order timestamps must not be null");
+        }
+
+        Instant normalizedCreatedAt = normalizeTimestamp(createdAt);
+        Instant normalizedLastModifiedAt = normalizeTimestamp(lastModifiedAt);
+        if (normalizedLastModifiedAt.isBefore(normalizedCreatedAt)) {
+            throw new OrderDomainException(
+                    "lastModifiedAt must not be before createdAt"
+            );
+        }
+        this.id = id;
+        this.customerId = customerId;
+        this.totalAmount = totalAmount;
+        this.status = status;
+        this.createdAt = normalizedCreatedAt;
+        this.lastModifiedAt = normalizedLastModifiedAt;
+    }
+
     public void changeStatus(OrderStatus status, Instant lastModifiedAt) {
         validateStatus(status);
-        validateLastModifiedAt(lastModifiedAt);
+        if (lastModifiedAt == null) {
+            throw new OrderDomainException("lastModifiedAt must not be null");
+        }
+        Instant normalizeLastModifiedAt = normalizeTimestamp(lastModifiedAt);
+        validateLastModifiedAt(normalizeLastModifiedAt);
         this.status = status;
-        this.lastModifiedAt = lastModifiedAt;
+        this.lastModifiedAt = normalizeLastModifiedAt;
     }
 
     public Long getId() {
@@ -40,16 +76,20 @@ public class Order {
     }
 
     public void assignId(Long id) {
-        if (id == null) {
-            throw new OrderDomainException("Order id must not be null");
-        }
         if (this.id != null) {
             throw new OrderDomainException("Order id has already been assigned");
+        }
+        validateId(id);
+        this.id = id;
+    }
+
+    private void validateId(Long id) {
+        if (id == null) {
+            throw new OrderDomainException("Order id must not be null");
         }
         if (id <= 0L) {
             throw new OrderDomainException("Order id must be positive");
         }
-        this.id = id;
     }
 
     public Long getCustomerId() {
@@ -151,14 +191,15 @@ public class Order {
     }
 
     private void validateLastModifiedAt(Instant lastModifiedAt) {
-        if (lastModifiedAt == null) {
-            throw new OrderDomainException("lastModifiedAt must not be null");
-        }
         if (lastModifiedAt.isBefore(this.createdAt)) {
             throw new OrderDomainException("lastModifiedAt must not be before createdAt");
         }
         if (lastModifiedAt.isBefore(this.lastModifiedAt)) {
             throw new OrderDomainException("lastModifiedAt must not be before the current lastModifiedAt");
         }
+    }
+
+    private static Instant normalizeTimestamp(Instant instant) {
+        return instant.truncatedTo(ChronoUnit.MICROS);
     }
 }
