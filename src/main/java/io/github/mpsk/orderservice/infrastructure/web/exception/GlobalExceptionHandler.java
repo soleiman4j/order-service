@@ -1,8 +1,9 @@
 package io.github.mpsk.orderservice.infrastructure.web.exception;
 
-import io.github.mpsk.orderservice.exception.OrderDomainException;
-import io.github.mpsk.orderservice.exception.OrderNotFoundException;
-import io.github.mpsk.orderservice.exception.OrderPersistenceException;
+import io.github.mpsk.orderservice.exception.AlreadyExistsException;
+import io.github.mpsk.orderservice.exception.DomainException;
+import io.github.mpsk.orderservice.exception.NotFoundException;
+import io.github.mpsk.orderservice.exception.PersistenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +22,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(OrderPersistenceException.class)
-    public ResponseEntity<ProblemDetail> handleOrderPersistenceException(
-            OrderPersistenceException ex,
+    @ExceptionHandler(PersistenceException.class)
+    public ResponseEntity<ProblemDetail> handlePersistenceException(
+            PersistenceException ex,
             HttpServletRequest request) {
         logger.error("Persistence error occurred", ex);
 
@@ -31,29 +32,40 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
                 "An unexpected error occurred.",
-                "INTERNAL_ERROR",
+                ex.getCode(),
                 request
         );
     }
 
-    @ExceptionHandler(OrderDomainException.class)
-    public ResponseEntity<ProblemDetail> handleOrderDomainException(OrderDomainException ex, HttpServletRequest request) {
+    @ExceptionHandler(DomainException.class)
+    public ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, HttpServletRequest request) {
         return problemResponse(
                 HttpStatus.BAD_REQUEST,
                 "Bad Request",
                 "The request is invalid.",
-                "INVALID_REQUEST",
+                ex.getCode(),
                 request
         );
     }
 
-    @ExceptionHandler(OrderNotFoundException.class)
-    public ResponseEntity<ProblemDetail> handleOrderNotFoundException(OrderNotFoundException ex, HttpServletRequest request) {
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNotFoundException(NotFoundException ex, HttpServletRequest request) {
         return problemResponse(
                 HttpStatus.NOT_FOUND,
-                "Order Not Found",
-                "The requested order was not found.",
-                "ORDER_NOT_FOUND",
+                "Not Found",
+                ex.getDetail(),
+                ex.getCode(),
+                request
+        );
+    }
+
+    @ExceptionHandler(AlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleAlreadyExistsException(AlreadyExistsException ex, HttpServletRequest request) {
+        return problemResponse(
+                HttpStatus.CONFLICT,
+                "Conflict",
+                ex.getDetail(),
+                ex.getCode(),
                 request
         );
     }

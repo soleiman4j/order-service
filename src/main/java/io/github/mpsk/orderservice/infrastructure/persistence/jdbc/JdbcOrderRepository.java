@@ -31,7 +31,15 @@ public class JdbcOrderRepository implements OrderRepository {
         try {
             return Optional.of(
                     jdbcTemplate.queryForObject(
-                            "SELECT * FROM orders WHERE id = ?",
+                            """
+                                    SELECT ID,
+                                           CUSTOMER_ID,
+                                           STATUS,
+                                           TOTAL_AMOUNT,
+                                           CREATED_AT,
+                                           LAST_MODIFIED_AT
+                                           FROM orders WHERE id = ?
+                                    """,
                             new OrderRowMapper(),
                             id
                     )
