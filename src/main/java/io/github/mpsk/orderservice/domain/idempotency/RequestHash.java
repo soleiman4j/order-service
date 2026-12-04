@@ -5,7 +5,7 @@ import io.github.mpsk.orderservice.exception.RequestHashDomainException;
 import java.util.Arrays;
 
 public record RequestHash(byte[] value) {
-    private static final int HASH_LENGTH = 32;
+        private static final int HASH_LENGTH = 32;
 
     public RequestHash(byte[] value) {
         if (value == null) {

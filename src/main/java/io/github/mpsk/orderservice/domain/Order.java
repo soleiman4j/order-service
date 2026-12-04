@@ -1,8 +1,10 @@
 package io.github.mpsk.orderservice.domain;
 
 import io.github.mpsk.orderservice.exception.OrderDomainException;
+import io.github.mpsk.orderservice.exception.RequestHashCalculatorException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -21,8 +23,7 @@ public class Order {
         }
         validateCustomerId(customerId);
         this.customerId = customerId;
-        validateTotalAmount(totalAmount);
-        this.totalAmount = totalAmount;
+        this.totalAmount = validateAndNormalizeTotalAmount(totalAmount);
         this.status = OrderStatus.PENDING;
         Instant now = normalizeTimestamp(Instant.now(clock));
         this.createdAt = now;
@@ -40,7 +41,6 @@ public class Order {
         if (status == null) {
             throw new OrderDomainException("Target status must not be null");
         }
-        validateTotalAmount(totalAmount);
         if (createdAt == null || lastModifiedAt == null) {
             throw new OrderDomainException("Order timestamps must not be null");
         }
@@ -54,7 +54,7 @@ public class Order {
         }
         this.id = id;
         this.customerId = customerId;
-        this.totalAmount = totalAmount;
+        this.totalAmount = validateAndNormalizeTotalAmount(totalAmount);
         this.status = status;
         this.createdAt = normalizedCreatedAt;
         this.lastModifiedAt = normalizedLastModifiedAt;
@@ -112,19 +112,27 @@ public class Order {
         return lastModifiedAt;
     }
 
-    private void validateTotalAmount(BigDecimal totalAmount) {
+    private BigDecimal validateAndNormalizeTotalAmount(BigDecimal totalAmount) {
         if (totalAmount == null) {
-            throw new OrderDomainException("totalAmount must not be null");
+            throw new RequestHashCalculatorException("totalAmount must not be null");
         }
+
         if (totalAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new OrderDomainException("totalAmount must be positive");
         }
-        if (totalAmount.precision() - totalAmount.scale() > 10) {
-            throw new OrderDomainException("totalAmount must not have more than 10 integer digits");
+        BigDecimal normalizedTotalAmount;
+
+        try {
+            normalizedTotalAmount = totalAmount.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new OrderDomainException("totalAmount must have at most two decimal places");
         }
-        if (totalAmount.scale() > 2) {
-            throw new OrderDomainException("totalAmount must not have more than 2 decimal places");
+
+        if (normalizedTotalAmount.precision() > 12) {
+            throw new OrderDomainException("totalAmount exceeds NUMBER(12,2) precision");
         }
+
+        return normalizedTotalAmount;
     }
 
     private void validateCustomerId(Long customerId) {
