@@ -3,6 +3,7 @@ package io.github.mpsk.orderservice.infrastructure.persistence.jdbc;
 import io.github.mpsk.orderservice.application.port.output.OrderRepository;
 import io.github.mpsk.orderservice.domain.Order;
 import io.github.mpsk.orderservice.domain.OrderStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,13 +19,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 @Repository
+@RequiredArgsConstructor
 public class JdbcOrderRepository implements OrderRepository {
 
     private final JdbcTemplate jdbcTemplate;
-
-    public JdbcOrderRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     @Override
     public Optional<Order> findById(Long id) {

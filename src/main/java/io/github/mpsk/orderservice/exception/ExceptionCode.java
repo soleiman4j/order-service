@@ -10,4 +10,5 @@ public final class ExceptionCode {
 
     public static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     public static final String IDEMPOTENCY_KEY_ALREADY_EXISTS = "IDEMPOTENCY_KEY_ALREADY_EXISTS";
+    public static final String IDEMPOTENCY_PAYLOAD_MISMATCH = "IDEMPOTENCY_PAYLOAD_MISMATCH";
 }

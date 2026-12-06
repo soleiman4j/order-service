@@ -8,5 +8,4 @@ public record CreateOrderCommand (
     BigDecimal totalAmount,
     UUID idempotencyKey
 ){
-
 }

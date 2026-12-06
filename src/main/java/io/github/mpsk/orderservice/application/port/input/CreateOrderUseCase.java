@@ -7,6 +7,7 @@ import io.github.mpsk.orderservice.domain.Order;
 import java.math.BigDecimal;
 
 public interface CreateOrderUseCase {
+    @Deprecated
     Order create(Long customerId, BigDecimal totalAmount);
     CreateOrderResult create(CreateOrderCommand command);
 }

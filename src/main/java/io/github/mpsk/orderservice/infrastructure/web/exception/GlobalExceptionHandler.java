@@ -1,9 +1,6 @@
 package io.github.mpsk.orderservice.infrastructure.web.exception;
 
-import io.github.mpsk.orderservice.exception.AlreadyExistsException;
-import io.github.mpsk.orderservice.exception.DomainException;
-import io.github.mpsk.orderservice.exception.NotFoundException;
-import io.github.mpsk.orderservice.exception.PersistenceException;
+import io.github.mpsk.orderservice.exception.*;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +58,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AlreadyExistsException.class)
     public ResponseEntity<ProblemDetail> handleAlreadyExistsException(AlreadyExistsException ex, HttpServletRequest request) {
+        return problemResponse(
+                HttpStatus.CONFLICT,
+                "Conflict",
+                ex.getDetail(),
+                ex.getCode(),
+                request
+        );
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ProblemDetail> handleIdempotencyConflictException(IdempotencyConflictException ex, HttpServletRequest request) {
         return problemResponse(
                 HttpStatus.CONFLICT,
                 "Conflict",

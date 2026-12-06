@@ -1,7 +1,7 @@
 package io.github.mpsk.orderservice.domain;
 
 import io.github.mpsk.orderservice.exception.OrderDomainException;
-import io.github.mpsk.orderservice.exception.RequestHashCalculatorException;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+@Getter
 public class Order {
     private Long id;
     private final Long customerId;
@@ -71,10 +72,6 @@ public class Order {
         this.lastModifiedAt = normalizeLastModifiedAt;
     }
 
-    public Long getId() {
-        return id;
-    }
-
     public void assignId(Long id) {
         if (this.id != null) {
             throw new OrderDomainException("Order id has already been assigned");
@@ -92,29 +89,9 @@ public class Order {
         }
     }
 
-    public Long getCustomerId() {
-        return customerId;
-    }
-
-    public OrderStatus getStatus() {
-        return status;
-    }
-
-    public BigDecimal getTotalAmount() {
-        return totalAmount;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getLastModifiedAt() {
-        return lastModifiedAt;
-    }
-
     private BigDecimal validateAndNormalizeTotalAmount(BigDecimal totalAmount) {
         if (totalAmount == null) {
-            throw new RequestHashCalculatorException("totalAmount must not be null");
+            throw new OrderDomainException("totalAmount must not be null");
         }
 
         if (totalAmount.compareTo(BigDecimal.ZERO) <= 0) {

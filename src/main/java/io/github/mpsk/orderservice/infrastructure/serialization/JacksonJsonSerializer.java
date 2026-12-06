@@ -2,19 +2,17 @@ package io.github.mpsk.orderservice.infrastructure.serialization;
 
 import io.github.mpsk.orderservice.application.serialization.JsonSerializer;
 import io.github.mpsk.orderservice.exception.JsonSerializationException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
+@RequiredArgsConstructor
 public class JacksonJsonSerializer implements JsonSerializer {
 
     private final JsonMapper jsonMapper;
-
-    public JacksonJsonSerializer(JsonMapper jsonMapper) {
-        this.jsonMapper = jsonMapper;
-    }
 
     @Override
     public String serialize(Object object) {

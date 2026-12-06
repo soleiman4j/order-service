@@ -5,13 +5,13 @@ import io.github.mpsk.orderservice.exception.RequestHashDomainException;
 import java.util.Arrays;
 
 public record RequestHash(byte[] value) {
-        private static final int HASH_LENGTH = 32;
+    public static final int LENGTH = 32;
 
     public RequestHash(byte[] value) {
         if (value == null) {
             throw new RequestHashDomainException("requestHash must not be null");
         }
-        if (value.length != HASH_LENGTH) {
+        if (value.length != LENGTH) {
             throw new RequestHashDomainException(
                     "Request hash must contain exactly 32 bytes"
             );

@@ -36,3 +36,5 @@ build/
 /.env
 /.gitattributes
 /*.txt
+git-changes.sh
+remove-changes.sh

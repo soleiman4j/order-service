@@ -7,6 +7,7 @@ import io.github.mpsk.orderservice.exception.IdempotencyCompletionException;
 import io.github.mpsk.orderservice.exception.IdempotencyKeyAlreadyExistsException;
 import io.github.mpsk.orderservice.exception.IdempotencyPersistenceException;
 import io.github.mpsk.orderservice.infrastructure.persistence.convertor.UuidConverter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -19,14 +20,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@RequiredArgsConstructor
 public class JdbcIdempotencyRepository implements IdempotencyRepository {
     private static final String IDEMPOTENCY_UNIQUE_CONSTRAINT = "UK_ORDERS_CUSTOMER_IDEMPOTENCY";
 
     private final JdbcTemplate jdbcTemplate;
-
-    public JdbcIdempotencyRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     @Override
     public void reserve(Long customerId, UUID idempotencyKey, RequestHash requestHash) {
@@ -147,7 +145,7 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
                     orderId,
                     responseSnapshot,
                     customerId,
-                    idempotencyKey
+                    UuidConverter.toBytes(idempotencyKey)
             );
 
             if (rowsUpdated != 1) {

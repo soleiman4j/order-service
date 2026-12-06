@@ -1,5 +1,6 @@
 package io.github.mpsk.orderservice.infrastructure.web.dto;
 
+import io.github.mpsk.orderservice.application.dto.CreateOrderResult;
 import io.github.mpsk.orderservice.domain.Order;
 
 import java.math.BigDecimal;
@@ -14,5 +15,14 @@ public record OrderResponseDto(Long id, Long customerId, OrderStatusDto status, 
                 order.getTotalAmount(),
                 order.getCreatedAt(),
                 order.getLastModifiedAt());
+    }
+
+    public static OrderResponseDto from(CreateOrderResult result) {
+        return new OrderResponseDto(result.id(),
+                result.customerId(),
+                OrderStatusDto.valueOf(result.status().name()),
+                result.totalAmount(),
+                result.createdAt(),
+                result.lastModifiedAt());
     }
 }

@@ -9,5 +9,4 @@ public class OrderServiceApplication {
     static void main(String[] args) {
         SpringApplication.run(OrderServiceApplication.class, args);
     }
-
 }
