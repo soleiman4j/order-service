@@ -8,7 +8,7 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: https://auth.example.com/realms/order-realm
-          jwk-set-uri: https://auth.example.com/realms/order-realm/protocol/openid-connect/certs
+          jwk-set-uri: https://auth.example.com/realms/order-realm/protocol/openid-connect/certs-sadashdasadad
   datasource:
     url: jdbc:oracle:thin:@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}
     username: ${DB_USER_NAME}
