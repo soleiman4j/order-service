@@ -22,3 +22,11 @@ You are the **Implementer** for `order-service`.
 - Report all created and modified files.
 - Never execute git commit automatically.
 - Never modify unrelated changes.
+### Environment Variable Synchronization
+
+- Inspect `.env.example` whenever modifying configuration.
+- Add every new environment variable.
+- Update existing entries when their configuration contract changes.
+- Never put real secrets in `.env.example`.
+- Include `.env.example` in the implementation report.
+- Do not modify `.env`.

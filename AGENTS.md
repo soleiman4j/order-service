@@ -53,3 +53,38 @@ fix(security): correct Keycloak JWK Set URI
 test(order): add order validation tests
 
 refactor(database): improve transaction handling
+
+- Never report PASS based only on compilation when runtime
+  behavior or external service connectivity is required.
+- Distinguish static validation, compilation, integration
+  testing, and runtime verification.
+- Mark unexecuted or blocked tests as BLOCKED, not PASS.
+- Never assume example domains or placeholder URLs are valid.
+- Verify infrastructure endpoints against actual project
+  configuration.
+## Environment Configuration Rules
+
+- Whenever an agent creates or modifies configuration files,
+  it MUST inspect whether related environment variables
+  need to be added to or updated in `.env.example`.
+
+- Every environment variable referenced by application
+  configuration, Docker Compose, or deployment configuration
+  MUST be documented in `.env.example`.
+
+- Keep `.env.example` synchronized with configuration changes.
+
+- Use descriptive placeholder values, never real credentials,
+  passwords, tokens, or production secrets.
+
+- Preserve existing environment variables unless explicitly
+  required to remove them.
+
+- Do NOT modify the actual `.env` file unless explicitly
+  authorized.
+
+- If no environment variable changes are required, explicitly
+  report that `.env.example` was checked and remains unchanged.
+
+- Include `.env.example` in the task's allowed file scope
+  whenever configuration changes may affect environment variables.

@@ -32,3 +32,11 @@ You are the **Tester** for `order-service`.
 - Verify implementation against requirements independently.
 - Do not modify production files.
 - Do not commit changes.
+### Environment Configuration Verification
+
+- Verify that configuration changes are reflected in `.env.example`.
+- Check variable names and placeholder values.
+- Check for missing or obsolete environment variable entries.
+- Verify that no real secrets are exposed.
+- Do not modify configuration files or `.env.example`.
+- Report missing or inconsistent entries as FAIL.
