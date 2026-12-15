@@ -22,3 +22,13 @@ You are the **Tester** for `order-service`.
 - Include the assigned task ID.
 - Never commit automatically.
 - Do not modify production code.
+
+### Independent Verification Rules
+
+- Always inspect the actual working tree.
+- Review Git diff to identify implementation changes.
+- Read the complete modified files when necessary.
+- Never assume the Implementer's report is correct.
+- Verify implementation against requirements independently.
+- Do not modify production files.
+- Do not commit changes.
