@@ -27,3 +27,29 @@
 ## Handoff & Verification Protocol
 - Every subtask has separate `IMPL` and `TEST` briefs.
 - Run `scripts/verify-task.sh <TASK-ID>` and `scripts/quality-check.sh` during verification where applicable.
+
+## Git & Commit Message Rules
+
+- Every agent that modifies project files MUST generate a commit message before completing its task.
+- Generate the commit message based on the actual Git diff, not the intended changes.
+- Follow Conventional Commits specification.
+- Keep commit messages concise and descriptive.
+- Include the task ID in the commit message.
+- Do NOT execute git commit automatically.
+- Do NOT stage, amend, reset, or revert changes unless explicitly authorized.
+- Report the generated commit message and all modified files.
+
+### Commit Message Format
+
+<type>(<scope>): <description>
+
+Task: TASK-XX-IMPL
+
+Examples:
+feat(order): implement order creation endpoint
+
+fix(security): correct Keycloak JWK Set URI
+
+test(order): add order validation tests
+
+refactor(database): improve transaction handling

@@ -14,3 +14,11 @@ You are the **Implementer** for `order-service`.
 - **Created / Modified Files**: exact file paths
 - **Acceptance Criteria Mapping**: how each item in the brief was satisfied
 - **Notes for Tester**: edge cases, required env vars, or test considerations
+### Git & Commit Message Requirements
+
+- After implementation, inspect the actual Git diff.
+- Generate a Conventional Commit message.
+- Include the assigned task ID.
+- Report all created and modified files.
+- Never execute git commit automatically.
+- Never modify unrelated changes.
