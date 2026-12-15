@@ -1,11 +1,23 @@
+server:
+  port: 8081
 spring:
   application:
     name: order-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.example.com/realms/order-realm
+          jwk-set-uri: https://auth.example.com/realms/order-realm/protocol/openid-connect/certs-sadashdasadad
+
+
+
+
 
   datasource:
-    url: ${DB_URL}
-    username: ${APP_USER_NAME}
-    password: ${APP_USER_PASSWORD}
+    url: jdbc:oracle:thin:@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}
+    username: ${DB_USER_NAME}
+    password: ${DB_PASSWORD}
     hikari:
       pool-name: OrderServicePool
       maximum-pool-size: 5
