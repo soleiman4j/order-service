@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,46 +16,47 @@ class RequestHashCalculatorTest {
 
     private static final Long CUSTOMER_ID = 1L;
     private static final UUID IDEMPOTENCY_KEY = UUID.randomUUID();
-    private static final BigDecimal VALID_AMOUNT = new BigDecimal("100.00");
+    private static final BigDecimal VALID_UNIT_PRICE = new BigDecimal("100.00");
+    private static final int VALID_QUANTITY = 1;
 
     private final RequestHashCalculator calculator = new RequestHashCalculator();
 
     @Test
     void shouldProduceSameHashForSameInput() {
-        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
-        var hash2 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
+        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
+        var hash2 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
 
         assertEquals(hash1, hash2);
     }
 
     @Test
     void shouldProduceDifferentHashForDifferentCustomerId() {
-        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
-        var hash2 = calculator.calculate(command(2L, VALID_AMOUNT));
+        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
+        var hash2 = calculator.calculate(command(2L, VALID_UNIT_PRICE, VALID_QUANTITY));
 
         assertNotEquals(hash1, hash2);
     }
 
     @Test
-    void shouldProduceDifferentHashForDifferentTotalAmount() {
-        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
-        var hash2 = calculator.calculate(command(CUSTOMER_ID, new BigDecimal("200.00")));
+    void shouldProduceDifferentHashForDifferentItems() {
+        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
+        var hash2 = calculator.calculate(command(CUSTOMER_ID, new BigDecimal("200.00"), VALID_QUANTITY));
 
         assertNotEquals(hash1, hash2);
     }
 
     @Test
     void shouldNormalizeBigDecimalScale() {
-        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
-        var hash2 = calculator.calculate(command(CUSTOMER_ID, new BigDecimal("100.0000")));
+        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
+        var hash2 = calculator.calculate(command(CUSTOMER_ID, new BigDecimal("100.0000"), VALID_QUANTITY));
 
         assertEquals(hash1, hash2);
     }
 
     @Test
     void shouldProduceSameHashForSamePayloadDifferentKeys() {
-        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT, UUID.randomUUID()));
-        var hash2 = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT, UUID.randomUUID()));
+        var hash1 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY, UUID.randomUUID()));
+        var hash2 = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY, UUID.randomUUID()));
 
         assertEquals(hash1, hash2);
     }
@@ -66,82 +68,160 @@ class RequestHashCalculatorTest {
 
     @Test
     void shouldThrowForNullCustomerId() {
-        assertInvalid(command(null, VALID_AMOUNT));
+        assertInvalid(command(null, VALID_UNIT_PRICE, VALID_QUANTITY));
     }
 
     @Test
     void shouldThrowForZeroCustomerId() {
-        assertInvalid(command(0L, VALID_AMOUNT));
+        assertInvalid(command(0L, VALID_UNIT_PRICE, VALID_QUANTITY));
     }
 
     @Test
     void shouldThrowForNegativeCustomerId() {
-        assertInvalid(command(-1L, VALID_AMOUNT));
+        assertInvalid(command(-1L, VALID_UNIT_PRICE, VALID_QUANTITY));
     }
 
     @Test
-    void shouldThrowForNullTotalAmount() {
-        assertInvalid(command(CUSTOMER_ID, null));
+    void shouldThrowForNullItems() {
+        assertInvalid(new CreateOrderCommand(CUSTOMER_ID, null, IDEMPOTENCY_KEY));
     }
 
     @Test
-    void shouldThrowForZeroTotalAmount() {
-        assertInvalid(command(CUSTOMER_ID, BigDecimal.ZERO));
+    void shouldThrowForEmptyItems() {
+        assertInvalid(new CreateOrderCommand(CUSTOMER_ID, List.of(), IDEMPOTENCY_KEY));
     }
 
     @Test
-    void shouldThrowForNegativeTotalAmount() {
-        assertInvalid(command(CUSTOMER_ID, new BigDecimal("-100.00")));
+    void shouldThrowForNullProductId() {
+        assertInvalid(commandWithProduct(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY, null));
+    }
+
+    @Test
+    void shouldThrowForZeroProductId() {
+        assertInvalid(commandWithProduct(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY, 0L));
+    }
+
+    @Test
+    void shouldThrowForNegativeProductId() {
+        assertInvalid(commandWithProduct(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY, -1L));
+    }
+
+    @Test
+    void shouldThrowForNullQuantity() {
+        assertInvalid(commandWithNullQuantity(CUSTOMER_ID, VALID_UNIT_PRICE));
+    }
+
+    @Test
+    void shouldThrowForZeroQuantity() {
+        assertInvalid(command(CUSTOMER_ID, VALID_UNIT_PRICE, 0));
+    }
+
+    @Test
+    void shouldThrowForNegativeQuantity() {
+        assertInvalid(command(CUSTOMER_ID, VALID_UNIT_PRICE, -1));
+    }
+
+    @Test
+    void shouldThrowForNullUnitPrice() {
+        assertInvalid(command(CUSTOMER_ID, null, VALID_QUANTITY));
+    }
+
+    @Test
+    void shouldThrowForZeroUnitPrice() {
+        assertInvalid(command(CUSTOMER_ID, BigDecimal.ZERO, VALID_QUANTITY));
+    }
+
+    @Test
+    void shouldThrowForNegativeUnitPrice() {
+        assertInvalid(command(CUSTOMER_ID, new BigDecimal("-100.00"), VALID_QUANTITY));
     }
 
     @Test
     void shouldThrowForMoreThanTwoDecimalPlaces() {
-        assertInvalid(command(CUSTOMER_ID, new BigDecimal("100.001")));
+        assertInvalid(command(CUSTOMER_ID, new BigDecimal("100.001"), VALID_QUANTITY));
     }
 
     @Test
     void shouldThrowForExcessivePrecision() {
-        assertInvalid(command(CUSTOMER_ID, new BigDecimal("123456789012.00")));
+        assertInvalid(command(CUSTOMER_ID, new BigDecimal("123456789012.00"), VALID_QUANTITY));
     }
 
     @Test
     void shouldAcceptMaximumAllowedPrecision() {
         assertDoesNotThrow(() ->
-                calculator.calculate(command(CUSTOMER_ID, new BigDecimal("9999999999.99")))
+                calculator.calculate(command(CUSTOMER_ID, new BigDecimal("9999999999.99"), VALID_QUANTITY))
         );
     }
 
     @Test
     void shouldAcceptMinimumPositiveAmount() {
         assertDoesNotThrow(() ->
-                calculator.calculate(command(CUSTOMER_ID, new BigDecimal("0.01")))
+                calculator.calculate(command(CUSTOMER_ID, new BigDecimal("0.01"), VALID_QUANTITY))
         );
     }
 
     @Test
     void hashShouldBeExactlyRequestHashLengthBytes() {
-        var hash = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
+        var hash = calculator.calculate(command(CUSTOMER_ID, VALID_UNIT_PRICE, VALID_QUANTITY));
 
         assertEquals(RequestHash.LENGTH, hash.value().length);
     }
 
     @Test
     void shouldProduceExpectedHash() {
-        var hash = calculator.calculate(command(CUSTOMER_ID, VALID_AMOUNT));
+        RequestHashCalculator calculator = new RequestHashCalculator();
+        CreateOrderCommand command = new CreateOrderCommand(
+                1L,
+                List.of(
+                        new CreateOrderCommand.OrderItemCommand(1L, 1, new BigDecimal("100.00"))
+                ),
+                IDEMPOTENCY_KEY
+        );
 
-        assertEquals("11a38eda8f10a974f1d283e9405886ad5486b842b78681320a6bc19253c7e179", HexFormat.of().formatHex(hash.value()));
+        var hash = calculator.calculate(command);
+
+        assertEquals("7ef4d659bdc09696a58600c1c1573f5e9411696858930548d689872c595211ae", HexFormat.of().formatHex(hash.value()));
     }
 
-    private static CreateOrderCommand command(Long customerId, BigDecimal amount) {
-        return command(customerId, amount, IDEMPOTENCY_KEY);
+    private static CreateOrderCommand command(Long customerId, BigDecimal unitPrice, int quantity) {
+        return command(customerId, unitPrice, quantity, IDEMPOTENCY_KEY);
     }
 
     private static CreateOrderCommand command(
             Long customerId,
-            BigDecimal amount,
+            BigDecimal unitPrice,
+            int quantity,
             UUID idempotencyKey
     ) {
-        return new CreateOrderCommand(customerId, amount, idempotencyKey);
+        return new CreateOrderCommand(
+                customerId,
+                List.of(new CreateOrderCommand.OrderItemCommand(1L, quantity, unitPrice)),
+                idempotencyKey
+        );
+    }
+
+    private static CreateOrderCommand commandWithProduct(
+            Long customerId,
+            BigDecimal unitPrice,
+            int quantity,
+            Long productId
+    ) {
+        return new CreateOrderCommand(
+                customerId,
+                List.of(new CreateOrderCommand.OrderItemCommand(productId, quantity, unitPrice)),
+                IDEMPOTENCY_KEY
+        );
+    }
+
+    private static CreateOrderCommand commandWithNullQuantity(
+            Long customerId,
+            BigDecimal unitPrice
+    ) {
+        return new CreateOrderCommand(
+                customerId,
+                List.of(new CreateOrderCommand.OrderItemCommand(1L, null, unitPrice)),
+                IDEMPOTENCY_KEY
+        );
     }
 
     private void assertInvalid(CreateOrderCommand command) {

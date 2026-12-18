@@ -4,6 +4,7 @@ import io.github.mpsk.orderservice.domain.model.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record CreateOrderResult(
         Long id,
@@ -11,5 +12,9 @@ public record CreateOrderResult(
         OrderStatus status,
         BigDecimal totalAmount,
         Instant createdAt,
-        Instant lastModifiedAt) {
+        Instant lastModifiedAt,
+        List<OrderItemResult> items) {
+    
+    public record OrderItemResult(Long productId, Integer quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
+    }
 }

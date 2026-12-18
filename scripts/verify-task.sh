@@ -11,10 +11,10 @@ echo "Workspace : $ROOT_DIR"
 echo "UTC Time  : $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo ""
 
-if [ -f "docs/orderflow-requirements-fa.html" ]; then
-  echo "[OK] Found docs/orderflow-requirements-fa.html"
+if [ -f "docs/requirements/orderflow-requirements-fa.html" ]; then
+  echo "[OK] Found docs/requirements/orderflow-requirements-fa.html"
 else
-  echo "[WARN] Missing docs/orderflow-requirements-fa.html"
+  echo "[WARN] Missing docs/requirements/orderflow-requirements-fa.html"
 fi
 
 if [ -f "docker-compose.yml" ]; then

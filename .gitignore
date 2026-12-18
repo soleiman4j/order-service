@@ -38,3 +38,4 @@ build/
 /*.txt
 git-changes.sh
 remove-changes.sh
+/graphify-out/

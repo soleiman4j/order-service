@@ -2,7 +2,6 @@ package io.github.mpsk.orderservice.application.service.order;
 
 import io.github.mpsk.orderservice.application.exception.IdempotencyConflictException;
 import io.github.mpsk.orderservice.application.exception.IdempotencyKeyAlreadyExistsException;
-import io.github.mpsk.orderservice.application.exception.RequestHashCalculatorException;
 import io.github.mpsk.orderservice.application.model.command.CreateOrderCommand;
 import io.github.mpsk.orderservice.application.model.result.CreateOrderResult;
 import io.github.mpsk.orderservice.application.port.out.IdempotencyRepository;
@@ -25,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,7 +38,9 @@ class CreateOrderServiceTest {
 
     private static final Long CUSTOMER_ID = 1L;
     private static final Long ORDER_ID = 42L;
-    private static final BigDecimal AMOUNT = new BigDecimal("100.00");
+    private static final BigDecimal UNIT_PRICE = new BigDecimal("100.00");
+    private static final int QUANTITY = 1;
+    private static final BigDecimal AMOUNT = UNIT_PRICE.multiply(BigDecimal.valueOf(QUANTITY));
     private static final String SNAPSHOT = "{\"id\":42}";
     private static final Instant FIXED_TIME = Instant.parse("2026-01-01T10:00:00Z");
     private static final Clock CLOCK = Clock.fixed(FIXED_TIME, ZoneId.of("UTC"));
@@ -81,9 +83,12 @@ class CreateOrderServiceTest {
         assertEquals(ORDER_ID, result.id());
         assertEquals(CUSTOMER_ID, result.customerId());
         assertEquals(AMOUNT, result.totalAmount());
-        assertEquals(OrderStatus.PENDING, result.status());
+        assertEquals(new OrderStatus.Pending(), result.status());
         assertEquals(FIXED_TIME, result.createdAt());
         assertEquals(FIXED_TIME, result.lastModifiedAt());
+        assertEquals(1, result.items().size());
+        assertEquals(UNIT_PRICE, result.items().getFirst().unitPrice());
+        assertEquals(QUANTITY, result.items().getFirst().quantity());
 
         verify(idempotencyRepository)
                 .reserve(eq(CUSTOMER_ID), eq(key), any(RequestHash.class));
@@ -118,7 +123,11 @@ class CreateOrderServiceTest {
         UUID key = UUID.randomUUID();
         CreateOrderCommand command = command(key);
         RequestHash differentHash = requestHashCalculator.calculate(
-                new CreateOrderCommand(CUSTOMER_ID, new BigDecimal("200.00"), key)
+                new CreateOrderCommand(
+                        CUSTOMER_ID,
+                        List.of(new CreateOrderCommand.OrderItemCommand(1L, QUANTITY, new BigDecimal("200.00"))),
+                        key
+                )
         );
 
         stubDuplicateKey(key);
@@ -290,45 +299,65 @@ class CreateOrderServiceTest {
     }
 
     @Test
-    void shouldThrowWhenCustomerIdIsNull() {
-        UUID key = UUID.randomUUID();
-
+    void shouldThrowWhenItemsIsEmpty() {
         assertThrows(
-                RequestHashCalculatorException.class,
+                IdempotencyDomainException.class,
                 () -> createOrderService.create(
-                        new CreateOrderCommand(null, AMOUNT, key)
+                        new CreateOrderCommand(CUSTOMER_ID, List.of(), UUID.randomUUID())
                 )
         );
-
-        verifyNoInteractions(idempotencyRepository, orderRepository, jsonSerializer);
     }
 
     @Test
-    void shouldThrowWhenTotalAmountIsNull() {
-        UUID key = UUID.randomUUID();
-
+    void shouldThrowWhenItemProductIdIsInvalid() {
         assertThrows(
-                RequestHashCalculatorException.class,
+                IdempotencyDomainException.class,
                 () -> createOrderService.create(
-                        new CreateOrderCommand(CUSTOMER_ID, null, key)
+                        new CreateOrderCommand(
+                                CUSTOMER_ID,
+                                List.of(new CreateOrderCommand.OrderItemCommand(0L, QUANTITY, UNIT_PRICE)),
+                                UUID.randomUUID()
+                        )
                 )
         );
-
-        verifyNoInteractions(idempotencyRepository, orderRepository, jsonSerializer);
     }
 
     @Test
-    void shouldThrowWhenTotalAmountIsInvalid() {
-        UUID key = UUID.randomUUID();
-
+    void shouldThrowWhenItemQuantityIsInvalid() {
         assertThrows(
-                RequestHashCalculatorException.class,
+                IdempotencyDomainException.class,
                 () -> createOrderService.create(
-                        new CreateOrderCommand(CUSTOMER_ID, BigDecimal.ZERO, key)
+                        new CreateOrderCommand(
+                                CUSTOMER_ID,
+                                List.of(new CreateOrderCommand.OrderItemCommand(1L, 0, UNIT_PRICE)),
+                                UUID.randomUUID()
+                        )
                 )
         );
+    }
 
-        verifyNoInteractions(idempotencyRepository, orderRepository, jsonSerializer);
+    @Test
+    void shouldThrowWhenItemUnitPriceIsInvalid() {
+        assertThrows(
+                IdempotencyDomainException.class,
+                () -> createOrderService.create(
+                        new CreateOrderCommand(
+                                CUSTOMER_ID,
+                                List.of(new CreateOrderCommand.OrderItemCommand(1L, QUANTITY, BigDecimal.ZERO)),
+                                UUID.randomUUID()
+                        )
+                )
+        );
+    }
+
+    @Test
+    void shouldThrowWhenItemsIsNull() {
+        assertThrows(
+                IdempotencyDomainException.class,
+                () -> createOrderService.create(
+                        new CreateOrderCommand(CUSTOMER_ID, null, UUID.randomUUID())
+                )
+        );
     }
 
     @Test
@@ -344,14 +373,17 @@ class CreateOrderServiceTest {
     }
 
     private CreateOrderCommand command(UUID key) {
-        return new CreateOrderCommand(CUSTOMER_ID, AMOUNT, key);
+        return new CreateOrderCommand(
+                CUSTOMER_ID,
+                List.of(new CreateOrderCommand.OrderItemCommand(1L, QUANTITY, UNIT_PRICE)),
+                key
+        );
     }
 
     private void stubOrderSave() {
         when(orderRepository.saveOrder(any(Order.class))).thenAnswer(invocation -> {
             Order order = invocation.getArgument(0);
-            order.assignId(ORDER_ID);
-            return order;
+            return order.assignId(ORDER_ID);
         });
     }
 
@@ -371,10 +403,11 @@ class CreateOrderServiceTest {
         return new CreateOrderResult(
                 ORDER_ID,
                 CUSTOMER_ID,
-                OrderStatus.PENDING,
+                new OrderStatus.Pending(),
                 AMOUNT,
                 FIXED_TIME,
-                FIXED_TIME
+                FIXED_TIME,
+                List.of(new CreateOrderResult.OrderItemResult(1L, QUANTITY, UNIT_PRICE, AMOUNT))
         );
     }
 }

@@ -1,13 +1,14 @@
 package io.github.mpsk.orderservice.infrastructure.adapter.out.serialization.jackson;
 
 import io.github.mpsk.orderservice.application.model.result.CreateOrderResult;
-import io.github.mpsk.orderservice.domain.model.OrderStatus;
+import io.github.mpsk.orderservice.domain.model.OrderStatus.Pending;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,10 +28,11 @@ class CreateOrderResultSerializationTest {
         CreateOrderResult original = new CreateOrderResult(
                 125L,
                 42L,
-                OrderStatus.PENDING,
+                new Pending(),
                 new BigDecimal("1250.50"),
                 Instant.parse("2026-12-04T06:30:15.123456Z"),
-                Instant.parse("2026-12-04T06:30:15.123456Z")
+                Instant.parse("2026-12-04T06:30:15.123456Z"),
+                List.of(new CreateOrderResult.OrderItemResult(1L, 2, new BigDecimal("100.00"), new BigDecimal("200.00")))
         );
 
         String snapshot = serializer.serialize(original);
@@ -48,10 +50,11 @@ class CreateOrderResultSerializationTest {
         CreateOrderResult result = new CreateOrderResult(
                 125L,
                 42L,
-                OrderStatus.PENDING,
+                new Pending(),
                 new BigDecimal("1250.50"),
                 Instant.parse("2026-12-04T06:30:15.123456Z"),
-                Instant.parse("2026-12-04T06:30:15.123456Z")
+                Instant.parse("2026-12-04T06:30:15.123456Z"),
+                List.of(new CreateOrderResult.OrderItemResult(1L, 2, new BigDecimal("100.00"), new BigDecimal("200.00")))
         );
 
         String snapshot = serializer.serialize(result);

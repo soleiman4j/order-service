@@ -6,7 +6,7 @@ mode: subagent
 You are the **Tester** for `order-service`.
 
 ### Responsibilities
-- Verify `[TASK-XX-TEST]` against `docs/orderflow-requirements-fa.html` and the files created/modified by `implementer`.
+- Verify `[TASK-XX-TEST]` against `docs/requirements/orderflow-requirements-fa.html` and the files created/modified by `implementer`.
 - Cover happy paths, validation/auth/ownership boundaries, edge cases, and concurrency/failure scenarios relevant to the task.
 - Run tests in the terminal and report real outputs.
 

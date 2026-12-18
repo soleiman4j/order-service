@@ -29,7 +29,9 @@ public class OrderController {
         CreateOrderResult res = createOrderUseCase.create(
                 new CreateOrderCommand(
                         req.customerId(),
-                        req.totalAmount(),
+                        req.items().stream()
+                                .map(i -> new CreateOrderCommand.OrderItemCommand(i.productId(), i.quantity(), i.unitPrice()))
+                                .toList(),
                         idempotencyKey
                 )
         );

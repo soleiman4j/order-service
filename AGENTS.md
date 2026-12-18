@@ -1,7 +1,7 @@
 # OrderFlow Multi-Agent Rules (order-service)
 
 ## Source of Truth
-- Always ground decisions, implementation, and verification in `docs/orderflow-requirements-fa.html` and the actual repository files (`docker-compose.yml`, `pom.xml`, `src/main/resources/**`, `src/test/**`).
+- Always ground decisions, implementation, and verification in `docs/requirements/orderflow-requirements-fa.html` and the actual repository files (`docker-compose.yml`, `pom.xml`, `src/main/resources/**`, `src/test/**`).
 - Never assume unverified code or unexecuted tests exist.
 - Keep context scoped strictly to the active subtask (`TASK-XX-IMPL` / `TASK-XX-TEST`) and relevant files.
 
@@ -19,9 +19,9 @@
 - Use `BigDecimal` for money/amounts, enforce idempotency and server-side ownership/authorization checks, and keep transactions explicit and focused.
 
 ## Agent Roles & Boundaries
-1. **orchestrator**: Reads `docs/orderflow-requirements-fa.html` and inspects existing repo files; produces gap analysis (`DONE`, `PARTIAL`, `MISSING`) and separate `[TASK-XX-IMPL]` and `[TASK-XX-TEST]` briefs; reviews reports as `VERIFIED` or `NEEDS_REVISION`. Does not write implementation code directly.
+1. **orchestrator**: Reads `docs/requirements/orderflow-requirements-fa.html` and inspects existing repo files; produces gap analysis (`DONE`, `PARTIAL`, `MISSING`) and separate `[TASK-XX-IMPL]` and `[TASK-XX-TEST]` briefs; reviews reports as `VERIFIED` or `NEEDS_REVISION`. Does not write implementation code directly.
 2. **implementer**: Implements ONLY the assigned `[TASK-XX-IMPL]` subtask within declared scope; reports created/modified files, acceptance criteria coverage, and notes for tester.
-3. **tester**: Verifies `[TASK-XX-TEST]` against `docs/orderflow-requirements-fa.html` and delivered files; writes/runs tests (unit, integration, edge/failure/concurrency as applicable) and reports `PASS` or `FAIL` with exact reproduction details.
+3. **tester**: Verifies `[TASK-XX-TEST]` against `docs/requirements/orderflow-requirements-fa.html` and delivered files; writes/runs tests (unit, integration, edge/failure/concurrency as applicable) and reports `PASS` or `FAIL` with exact reproduction details.
 4. **Specialist Reviewers (`architect`, `database-expert`, `security-reviewer`, `performance-reviewer`, `code-reviewer`, `devops-engineer`)**: Provide focused audits when invoked.
 
 ## Handoff & Verification Protocol
@@ -88,3 +88,63 @@ refactor(database): improve transaction handling
 
 - Include `.env.example` in the task's allowed file scope
   whenever configuration changes may affect environment variables.
+
+## Modern Java 25 Development Standards
+
+### Java Version
+- Java 25 is the mandatory language and runtime baseline.
+- Use the latest available Java 25 patch release.
+- Do not downgrade Java compatibility unless explicitly authorized.
+- Configure Maven compiler settings consistently for Java 25.
+
+### Modern Java Features
+- Prefer modern Java language features and APIs over outdated alternatives.
+- Evaluate and use appropriate Java 25 capabilities, including:
+  - Records for immutable data carriers.
+  - Sealed classes and interfaces for restricted type hierarchies.
+  - Pattern Matching and modern switch expressions.
+  - Record Patterns.
+  - Text Blocks.
+  - Virtual Threads for suitable blocking I/O workloads.
+  - Scoped Values where appropriate.
+  - Structured Concurrency when its API is stable and suitable.
+  - Stream API improvements.
+  - Sequenced Collections.
+  - Modern concurrency and CompletableFuture APIs.
+  - Modern Date/Time API.
+  - Modern cryptographic and security APIs.
+  - JVM performance and monitoring improvements.
+
+### Preview and Incubator Features
+- Prefer finalized, production-ready Java features.
+- Do not enable Preview or Incubator features by default.
+- Preview features may only be used when they provide a meaningful technical benefit and are explicitly approved.
+- If a Preview feature is approved, configure compiler, test, and runtime flags consistently.
+- Document the risks and migration requirements.
+
+### Modern Engineering Practices
+- Prefer immutable data structures and explicit state management.
+- Use type-safe designs instead of primitive obsession where appropriate.
+- Prefer composition over inheritance.
+- Use structured concurrency instead of unmanaged thread coordination when appropriate.
+- Avoid unnecessary ThreadLocal usage when Scoped Values are a better fit.
+- Avoid deprecated APIs and outdated programming patterns.
+- Use modern exception handling, resource management, and concurrency practices.
+- Avoid introducing complexity merely to demonstrate new language features.
+
+### Framework and Dependency Versions
+- Use Spring Boot and compatible dependencies that officially support Java 25.
+- Prefer stable, actively maintained dependency versions.
+- Verify compatibility before upgrading dependencies.
+- Do not blindly upgrade dependencies or introduce unnecessary libraries.
+- Check official documentation and release notes for important version decisions.
+
+### Implementation Requirements
+- Before implementing a feature, evaluate whether modern Java 25 capabilities can improve its design.
+- Explain significant technology choices in the implementation report.
+- Keep the code production-ready, maintainable, testable, secure, and performant.
+- Do not sacrifice readability or compatibility for novelty.
+
+## Codebase Navigation & Token Optimization
+- Before searching or reading multiple source files, inspect `graphify-out/GRAPH_REPORT.md` or query the `graphify` MCP tools (`query_graph`, `get_node`, `get_neighbors`, `god_nodes`) to locate exact classes, package boundaries, and schema dependencies.
+- Only read full source files that are directly within the target dependency path or `Allowed file scope`.

@@ -1,12 +1,13 @@
 package io.github.mpsk.orderservice.application.exception;
 
-public abstract class AlreadyExistsException extends RuntimeException {
+import io.github.mpsk.orderservice.infrastructure.adapter.in.web.exception.ExceptionCode;
 
-    protected AlreadyExistsException(String message, Throwable cause) {
-        super(message, cause);
+public class AlreadyExistsException extends ApplicationException {
+    public AlreadyExistsException(String message, Throwable cause) {
+        super(message, cause, ExceptionCode.INVALID_REQUEST);
     }
 
-    public abstract String getCode();
-
-    public abstract String getDetail();
+    public AlreadyExistsException(String message) {
+        this(message, null);
+    }
 }

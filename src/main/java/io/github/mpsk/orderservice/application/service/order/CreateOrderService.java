@@ -12,6 +12,7 @@ import io.github.mpsk.orderservice.application.service.idempotency.RequestHashCa
 import io.github.mpsk.orderservice.domain.idempotency.exception.IdempotencyDomainException;
 import io.github.mpsk.orderservice.domain.idempotency.model.RequestHash;
 import io.github.mpsk.orderservice.domain.model.Order;
+import io.github.mpsk.orderservice.domain.model.OrderItem;
 import io.github.mpsk.orderservice.infrastructure.adapter.out.persistence.exception.IdempotencyPersistenceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +34,12 @@ public class CreateOrderService implements CreateOrderUseCase {
 
     @Transactional
     @Override
+    @Deprecated
     public Order create(Long customerId, BigDecimal totalAmount) {
-        return orderRepository.saveOrder(new Order(customerId, totalAmount, clock));
+        // This deprecated method is kept for backward compatibility but creates an order with a dummy item
+        // In practice, this should not be used - orders must have items
+        var dummyItem = new OrderItem(1L, 1, BigDecimal.ONE, clock);
+        return orderRepository.saveOrder(new Order(customerId, List.of(dummyItem), clock));
     }
 
     @Transactional
@@ -48,10 +54,12 @@ public class CreateOrderService implements CreateOrderUseCase {
             return replay(command, requestHash, ex);
         }
 
+        List<OrderItem> items = command.items().stream()
+                .map(i -> new OrderItem(i.productId(), i.quantity(), i.unitPrice(), clock))
+                .toList();
+
         var savedOrder = orderRepository.saveOrder(
-                new Order(
-                        command.customerId(), command.totalAmount(), clock
-                )
+                new Order(command.customerId(), items, clock)
         );
 
         var result = toResult(savedOrder);
@@ -59,7 +67,7 @@ public class CreateOrderService implements CreateOrderUseCase {
         idempotencyRepository.complete(
                 command.customerId(),
                 command.idempotencyKey(),
-                savedOrder.getId(),
+                savedOrder.id(),
                 jsonSerializer.serialize(result)
         );
 
@@ -67,11 +75,25 @@ public class CreateOrderService implements CreateOrderUseCase {
     }
 
     private static void validate(CreateOrderCommand command) {
-        switch (command) {
-            case null -> throw new IdempotencyDomainException("Command must not be null");
-            case CreateOrderCommand(var _, var _, var key) when key == null ->
-                    throw new IdempotencyDomainException("Idempotency key must not be null");
-            default -> {}
+        if (command == null) {
+            throw new IdempotencyDomainException("Command must not be null");
+        }
+        if (command.idempotencyKey() == null) {
+            throw new IdempotencyDomainException("Idempotency key must not be null");
+        }
+        if (command.items() == null || command.items().isEmpty()) {
+            throw new IdempotencyDomainException("Order must have at least one item");
+        }
+        for (var item : command.items()) {
+            if (item.productId() == null || item.productId() <= 0) {
+                throw new IdempotencyDomainException("Product ID must be positive");
+            }
+            if (item.quantity() == null || item.quantity() <= 0) {
+                throw new IdempotencyDomainException("Quantity must be positive");
+            }
+            if (item.unitPrice() == null || item.unitPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IdempotencyDomainException("Unit price must be positive");
+            }
         }
     }
 
@@ -97,13 +119,22 @@ public class CreateOrderService implements CreateOrderUseCase {
     }
 
     private static CreateOrderResult toResult(Order o) {
+        List<CreateOrderResult.OrderItemResult> itemResults = o.items().stream()
+                .map(item -> new CreateOrderResult.OrderItemResult(
+                        item.productId(),
+                        item.quantity(),
+                        item.unitPrice(),
+                        item.lineTotal()
+                ))
+                .toList();
         return new CreateOrderResult(
-                o.getId(),
-                o.getCustomerId(),
-                o.getStatus(),
-                o.getTotalAmount(),
-                o.getCreatedAt(),
-                o.getLastModifiedAt()
+                o.id(),
+                o.customerId(),
+                o.status(),
+                o.totalAmount(),
+                o.createdAt(),
+                o.lastModifiedAt(),
+                itemResults
         );
     }
 }

@@ -26,7 +26,7 @@ fi
 
 echo ""
 echo "[3/3] Checking project structure..."
-for path in "AGENTS.md" ".opencode/agents" ".opencode/skills" "docs/orderflow-requirements-fa.html" "pom.xml" "docker-compose.yml"; do
+for path in "AGENTS.md" ".opencode/agents" ".opencode/skills" "docs/requirements/orderflow-requirements-fa.html" "pom.xml" "docker-compose.yml"; do
   if [ -e "$path" ]; then
     echo "[OK] $path"
   else

@@ -14,7 +14,7 @@ public class OrderRowMapper implements RowMapper<Order> {
     @Override
     public Order mapRow(ResultSet rs, int rowNum) throws SQLException {
         try {
-            return Order.reconstitute(
+            return Order.reconstituteWithoutItems(
                     rs.getLong("ID"),
                     rs.getLong("CUSTOMER_ID"),
                     OrderStatus.valueOf(rs.getString("STATUS")),
