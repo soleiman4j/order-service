@@ -148,3 +148,16 @@ refactor(database): improve transaction handling
 ## Codebase Navigation & Token Optimization
 - Before searching or reading multiple source files, inspect `graphify-out/GRAPH_REPORT.md` or query the `graphify` MCP tools (`query_graph`, `get_node`, `get_neighbors`, `god_nodes`) to locate exact classes, package boundaries, and schema dependencies.
 - Only read full source files that are directly within the target dependency path or `Allowed file scope`.
+
+## Graph Refresh Rule
+- Any agent that creates or modifies source/test files MUST run `graphify update .` before finishing (skip if no files changed).
+- Read-only reviewers MUST NOT run `graphify update .`.
+- Do not modify files outside task scope or stage `graphify-out/`.
+
+## Lombok Refactor Rules
+- Use `Graphify` (`god_nodes` / `query_graph` or `graphify-out/GRAPH_REPORT.md`) before touching a package.
+- Prefer `@RequiredArgsConstructor` for constructor injection in services/adapters.
+- Avoid `@Data` on domain entities or JPA/persistence models; use `@Getter`, `@Setter`, `@Builder`, or Java `record` for immutable DTOs/value objects where appropriate.
+- Never break Hexagonal boundaries (keep domain free of framework/infrastructure annotations).
+- Run `./mvnw test` after each refactored package and run `graphify update .` when structural changes are done.
+- Do NOT run `git commit` or `git push`.

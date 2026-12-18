@@ -9,5 +9,12 @@
       "git push": "deny",
       "git push *": "deny"
     }
+  },
+  "mcp": {
+    "graphify": {
+      "type": "local",
+      "command": ["/home/mpsk/apps/.venv/bin/python", "-m", "graphify.serve", "graphify-out/graph.json"],
+      "enabled": true
+    }
   }
 }

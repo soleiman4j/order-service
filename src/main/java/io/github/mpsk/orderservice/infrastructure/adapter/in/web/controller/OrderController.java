@@ -6,6 +6,8 @@ import io.github.mpsk.orderservice.application.port.in.CreateOrderUseCase;
 import io.github.mpsk.orderservice.application.port.in.GetOrderUseCase;
 import io.github.mpsk.orderservice.infrastructure.adapter.in.web.dto.order.OrderRequestDto;
 import io.github.mpsk.orderservice.infrastructure.adapter.in.web.dto.order.OrderResponseDto;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,8 +26,8 @@ public class OrderController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<OrderResponseDto> create(
-            @RequestHeader("Idempotency-Key") UUID idempotencyKey,
-            @RequestBody OrderRequestDto req) {
+            @RequestHeader("Idempotency-Key") @NotNull UUID idempotencyKey,
+            @RequestBody @Valid OrderRequestDto req) {
         CreateOrderResult res = createOrderUseCase.create(
                 new CreateOrderCommand(
                         req.customerId(),
