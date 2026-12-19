@@ -1,5 +1,8 @@
 package io.github.mpsk.orderservice.application.exception;
 
+import lombok.Getter;
+
+@Getter
 public class ApplicationException extends RuntimeException {
     private final String code;
 
@@ -11,10 +14,6 @@ public class ApplicationException extends RuntimeException {
     public ApplicationException(String message, Throwable cause, String code) {
         super(message, cause);
         this.code = code;
-    }
-
-    public String getCode() {
-        return code;
     }
 
     public String getDetail() {

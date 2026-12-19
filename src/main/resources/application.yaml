@@ -1,14 +1,17 @@
 server:
   port: 8081
+
 spring:
   application:
     name: order-service
+
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
   datasource:
     url: jdbc:oracle:thin:@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}
     username: ${ORDER_DB_USER_NAME}
@@ -25,3 +28,12 @@ spring:
     user: ${ORDER_DB_USER_NAME}
     password: ${ORDER_DB_PASSWORD}
     url: jdbc:oracle:thin:@//${DB_HOST}:${DB_PORT}/${DB_SERVICE}
+
+otel:
+  exporter:
+    otlp:
+      protocol: http/protobuf
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+  traces:
+    sampler: parentbased_traceidratio
+    sampler.arg: ${OTEL_TRACES_SAMPLER_ARG}
