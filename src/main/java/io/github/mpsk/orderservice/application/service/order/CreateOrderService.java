@@ -2,32 +2,40 @@ package io.github.mpsk.orderservice.application.service.order;
 
 import io.github.mpsk.orderservice.application.exception.IdempotencyConflictException;
 import io.github.mpsk.orderservice.application.exception.IdempotencyKeyAlreadyExistsException;
+import io.github.mpsk.orderservice.application.exception.IdempotencyPersistenceException;
 import io.github.mpsk.orderservice.application.model.command.CreateOrderCommand;
+import io.github.mpsk.orderservice.application.model.event.OrderCreatedEvent;
 import io.github.mpsk.orderservice.application.model.result.CreateOrderResult;
 import io.github.mpsk.orderservice.application.port.in.CreateOrderUseCase;
 import io.github.mpsk.orderservice.application.port.out.IdempotencyRepository;
 import io.github.mpsk.orderservice.application.port.out.JsonSerializer;
 import io.github.mpsk.orderservice.application.port.out.OrderRepository;
+import io.github.mpsk.orderservice.application.port.out.OutboxRepository;
 import io.github.mpsk.orderservice.application.service.idempotency.RequestHashCalculator;
 import io.github.mpsk.orderservice.domain.idempotency.exception.IdempotencyDomainException;
 import io.github.mpsk.orderservice.domain.idempotency.model.RequestHash;
 import io.github.mpsk.orderservice.domain.model.Order;
 import io.github.mpsk.orderservice.domain.model.OrderItem;
-import io.github.mpsk.orderservice.infrastructure.adapter.out.persistence.exception.IdempotencyPersistenceException;
+import io.github.mpsk.orderservice.domain.model.OutboxMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class CreateOrderService implements CreateOrderUseCase {
 
+    private static final String ORDER_CREATED_MESSAGE_TYPE = "OrderCreated";
+    private static final String ORDER_EVENTS_TOPIC = "order.events.v1";
+
     private final OrderRepository orderRepository;
     private final IdempotencyRepository idempotencyRepository;
+    private final OutboxRepository outboxRepository;
     private final RequestHashCalculator requestHashCalculator;
     private final JsonSerializer jsonSerializer;
     private final Clock clock;
@@ -61,6 +69,15 @@ public class CreateOrderService implements CreateOrderUseCase {
         var savedOrder = orderRepository.saveOrder(
                 new Order(command.customerId(), items, clock)
         );
+
+        // Record the outbox event in the same local transaction as the order
+        // write so rollback never leaves a publishable message behind (REL-01).
+        outboxRepository.save(OutboxMessage.createPending(
+                ORDER_CREATED_MESSAGE_TYPE,
+                ORDER_EVENTS_TOPIC,
+                jsonSerializer.serialize(toEvent(savedOrder)),
+                ZonedDateTime.now(clock)
+        ));
 
         var result = toResult(savedOrder);
 
@@ -116,6 +133,24 @@ public class CreateOrderService implements CreateOrderUseCase {
                     "Idempotency record exists but is incomplete for key: " + command.idempotencyKey());
         }
         return jsonSerializer.deserialize(existing.responseSnapshot(), CreateOrderResult.class);
+    }
+
+    private static OrderCreatedEvent toEvent(Order o) {
+        List<OrderCreatedEvent.OrderItem> itemEvents = o.items().stream()
+                .map(item -> new OrderCreatedEvent.OrderItem(
+                        item.productId(),
+                        item.quantity(),
+                        item.unitPrice(),
+                        item.lineTotal()
+                ))
+                .toList();
+        return new OrderCreatedEvent(
+                o.id(),
+                o.customerId(),
+                o.totalAmount(),
+                o.createdAt(),
+                itemEvents
+        );
     }
 
     private static CreateOrderResult toResult(Order o) {

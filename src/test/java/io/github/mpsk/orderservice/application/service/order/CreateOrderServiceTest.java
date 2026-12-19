@@ -7,13 +7,14 @@ import io.github.mpsk.orderservice.application.model.result.CreateOrderResult;
 import io.github.mpsk.orderservice.application.port.out.IdempotencyRepository;
 import io.github.mpsk.orderservice.application.port.out.JsonSerializer;
 import io.github.mpsk.orderservice.application.port.out.OrderRepository;
+import io.github.mpsk.orderservice.application.port.out.OutboxRepository;
 import io.github.mpsk.orderservice.application.service.idempotency.RequestHashCalculator;
 import io.github.mpsk.orderservice.domain.idempotency.exception.IdempotencyDomainException;
 import io.github.mpsk.orderservice.domain.idempotency.model.IdempotencyRecord;
 import io.github.mpsk.orderservice.domain.idempotency.model.RequestHash;
 import io.github.mpsk.orderservice.domain.model.Order;
 import io.github.mpsk.orderservice.domain.model.OrderStatus;
-import io.github.mpsk.orderservice.infrastructure.adapter.out.persistence.exception.IdempotencyPersistenceException;
+import io.github.mpsk.orderservice.domain.model.OutboxMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,6 +53,9 @@ class CreateOrderServiceTest {
     private IdempotencyRepository idempotencyRepository;
 
     @Mock
+    private OutboxRepository outboxRepository;
+
+    @Mock
     private JsonSerializer jsonSerializer;
 
     private RequestHashCalculator requestHashCalculator;
@@ -63,6 +67,7 @@ class CreateOrderServiceTest {
         createOrderService = new CreateOrderService(
                 orderRepository,
                 idempotencyRepository,
+                outboxRepository,
                 requestHashCalculator,
                 jsonSerializer,
                 CLOCK
@@ -93,6 +98,7 @@ class CreateOrderServiceTest {
         verify(idempotencyRepository)
                 .reserve(eq(CUSTOMER_ID), eq(key), any(RequestHash.class));
         verify(orderRepository).saveOrder(any(Order.class));
+        verify(outboxRepository).save(any(OutboxMessage.class));
         verify(idempotencyRepository)
                 .complete(CUSTOMER_ID, key, ORDER_ID, SNAPSHOT);
     }
@@ -115,6 +121,7 @@ class CreateOrderServiceTest {
 
         assertEquals(expected, actual);
         verify(orderRepository, never()).saveOrder(any());
+        verify(outboxRepository, never()).save(any());
         verify(idempotencyRepository, never()).complete(any(), any(), any(), any());
     }
 
@@ -150,7 +157,7 @@ class CreateOrderServiceTest {
                 .thenReturn(Optional.empty());
 
         assertThrows(
-                IdempotencyPersistenceException.class,
+                io.github.mpsk.orderservice.application.exception.IdempotencyPersistenceException.class,
                 () -> createOrderService.create(command(key))
         );
 
@@ -170,9 +177,10 @@ class CreateOrderServiceTest {
                 ));
 
         assertThrows(
-                IdempotencyPersistenceException.class,
+                io.github.mpsk.orderservice.application.exception.IdempotencyPersistenceException.class,
                 () -> createOrderService.create(command)
         );
+
 
         verify(orderRepository, never()).saveOrder(any());
     }
@@ -214,7 +222,7 @@ class CreateOrderServiceTest {
                 () -> createOrderService.create(null)
         );
 
-        verifyNoInteractions(idempotencyRepository, orderRepository, jsonSerializer);
+        verifyNoInteractions(idempotencyRepository, orderRepository, outboxRepository, jsonSerializer);
     }
 
     @Test
@@ -232,7 +240,7 @@ class CreateOrderServiceTest {
         );
 
         assertSame(failure, actual);
-        verifyNoInteractions(orderRepository, jsonSerializer);
+        verifyNoInteractions(orderRepository, outboxRepository, jsonSerializer);
         verify(idempotencyRepository, never())
                 .complete(any(), any(), any(), any());
     }
@@ -271,6 +279,7 @@ class CreateOrderServiceTest {
         );
 
         assertSame(failure, actual);
+        verify(outboxRepository, never()).save(any());
         verify(idempotencyRepository, never()).complete(any(), any(), any(), any());
     }
 

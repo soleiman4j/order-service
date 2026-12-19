@@ -21,13 +21,13 @@ import java.net.URI;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(PersistenceException.class)
     public ResponseEntity<ProblemDetail> handlePersistenceException(
             PersistenceException ex,
             HttpServletRequest request) {
-        logger.error("Persistence error occurred", ex);
+        log.error("Persistence error occurred", ex);
 
         return problemResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -133,7 +133,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Exception ex,
             HttpServletRequest request
     ) {
-        logger.error("Unexpected error occurred", ex);
+        log.error("Unexpected error occurred", ex);
 
         return problemResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,

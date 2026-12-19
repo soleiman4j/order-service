@@ -37,3 +37,13 @@ otel:
   traces:
     sampler: parentbased_traceidratio
     sampler.arg: ${OTEL_TRACES_SAMPLER_ARG}
+
+order:
+  outbox:
+    publisher:
+      batch-size: 50
+      lease-seconds: 30
+      max-retries: 5
+      base-backoff-seconds: 2
+      poll-interval-ms: 1000
+      owner-id: ${ORDER_INSTANCE_ID:order-service-local}

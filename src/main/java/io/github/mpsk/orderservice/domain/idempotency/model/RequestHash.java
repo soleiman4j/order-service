@@ -35,4 +35,9 @@ public record RequestHash(byte[] value) {
     public int hashCode() {
         return Arrays.hashCode(value);
     }
+
+    @Override
+    public String toString() {
+        return "RequestHash[" + Arrays.toString(value) + "]";
+    }
 }

@@ -1,13 +1,104 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "*": "allow",
-    "bash": {
-      "*": "allow",
-      "git commit": "deny",
-      "git commit *": "deny",
-      "git push": "deny",
-      "git push *": "deny"
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn *", "effect": "allow" },
+    { "action": "shell", "resource": "./mvnw *", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
+  "agents": {
+    "orchestrator": {
+      "description": "Evidence-driven coordinator for order-service",
+      "mode": "primary",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "implementer": {
+      "description": "Scoped implementer for order-service",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "src/main/**", "effect": "allow" },
+        { "action": "edit", "resource": "pom.xml", "effect": "allow" },
+        { "action": "edit", "resource": "docker-compose.yml", "effect": "allow" },
+        { "action": "edit", "resource": ".env.example", "effect": "allow" },
+        { "action": "edit", "resource": "src/main/resources/**", "effect": "allow" }
+      ]
+    },
+    "tester": {
+      "description": "Verification agent for order-service",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "src/test/**", "effect": "allow" },
+        { "action": "edit", "resource": "pom.xml", "effect": "allow" }
+      ]
+    },
+    "architect": {
+      "description": "System and domain architect for OrderFlow",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "code-reviewer": {
+      "description": "Code quality and maintainability reviewer",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "database-expert": {
+      "description": "Oracle database, Flyway migration specialist",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "security-reviewer": {
+      "description": "Security auditor for JWT auth, tenant isolation",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "performance-reviewer": {
+      "description": "Performance and concurrency reviewer",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "devops-engineer": {
+      "description": "DevOps specialist for Docker Compose, infrastructure",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "docker-compose.yml", "effect": "allow" },
+        { "action": "edit", "resource": ".env.example", "effect": "allow" },
+        { "action": "edit", "resource": "scripts/**", "effect": "allow" },
+        { "action": "edit", "resource": "pom.xml", "effect": "allow" },
+        { "action": "edit", "resource": "src/main/resources/**", "effect": "allow" }
+      ]
     }
   },
   "mcp": {
@@ -15,6 +106,15 @@
       "type": "local",
       "command": ["/home/mpsk/apps/.venv/bin/python", "-m", "graphify.serve", "graphify-out/graph.json"],
       "enabled": true
+    },
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp",
+      "oauth": false,
+      "headers": {
+        "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
+      },
+      "disabled": false
     }
   }
 }
